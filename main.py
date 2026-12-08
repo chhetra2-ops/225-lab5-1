@@ -113,7 +113,8 @@ def index():
                             <td>{{ contact['name'] }}</td>
                             <td>{{ contact['phone'] }}</td>
                             <td>
-                                <form method="POST" action="{{ url_for('index') }}">
+                                <form method="POST"
+                                      action="{{ url_for('index') }}">
                                     <input type="hidden"
                                            name="contact_id"
                                            value="{{ contact['id'] }}">

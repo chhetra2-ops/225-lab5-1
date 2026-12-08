@@ -4,16 +4,30 @@ pipeline {
 
     environment {
         DOCKER_CREDENTIALS_ID = 'abishek20051-dockerhub'
-        DOCKER_IMAGE = 'abishek20051/225-lab4-1'
+        DOCKER_IMAGE = 'abishek20051/225-lab5-1'
         IMAGE_TAG = "build-${BUILD_NUMBER}"
-        GITHUB_URL = 'https://github.com/chhetra2-ops/225-lab4-1.git'
+        GITHUB_URL = 'https://github.com/chhetra2-ops/225-lab5-1.git'
     }
 
     stages {
         stage('Checkout') {
             steps {
-                checkout([$class: 'GitSCM', branches: [[name: '*/main']],
-                          userRemoteConfigs: [[url: "${GITHUB_URL}"]]])
+                checkout([$class: 'GitSCM',
+                    branches: [[name: '*/main']],
+                    userRemoteConfigs: [[url: "${GITHUB_URL}"]]
+                ])
+            }
+        }
+
+        stage('Static Code Testing') {
+            steps {
+                sh '''
+                    docker run --rm \
+                    -v "$WORKSPACE:/app" \
+                    -w /app \
+                    python:3.9-slim \
+                    sh -c "pip install --no-cache-dir -r requirements-dev.txt && flake8 main.py test_app.py"
+                '''
             }
         }
 
@@ -73,7 +87,9 @@ pipeline {
         stage('Check Kubernetes Cluster') {
             steps {
                 withKubeConfig([credentialsId: 'chhetra2-225']) {
-                    sh "kubectl get all"
+                    sh "kubectl get deployment lab5-flask-deployment"
+                    sh "kubectl get pods -l app=lab5-flask"
+                    sh "kubectl get service lab5-flask-service"
                 }
             }
         }
@@ -81,13 +97,13 @@ pipeline {
 
     post {
         success {
-            slackSend color: "good", message: "Build Completed: ${env.JOB_NAME} ${env.BUILD_NUMBER}"
+            slackSend color: "good", message: "Lab 5.1 Build Completed: ${env.JOB_NAME} ${env.BUILD_NUMBER}"
         }
         unstable {
-            slackSend color: "warning", message: "Build Completed: ${env.JOB_NAME} ${env.BUILD_NUMBER}"
+            slackSend color: "warning", message: "Lab 5.1 Build Unstable: ${env.JOB_NAME} ${env.BUILD_NUMBER}"
         }
         failure {
-            slackSend color: "danger", message: "Build Completed: ${env.JOB_NAME} ${env.BUILD_NUMBER}"
+            slackSend color: "danger", message: "Lab 5.1 Build Failed: ${env.JOB_NAME} ${env.BUILD_NUMBER}"
         }
     }
 }
